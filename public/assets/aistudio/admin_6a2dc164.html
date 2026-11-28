@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - Invest & Earn</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <style>
+    body { background: #f4f6f9; display: block; }
+    .admin-wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
+    .admin-header {
+      background: linear-gradient(135deg, #b80710, #e51923);
+      color: #fff;
+      padding: 20px 24px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 20px rgba(217,20,30,0.2);
+    }
+    .admin-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .admin-nav button {
+      background: #fff;
+      border: 1px solid #ead1d4;
+      padding: 10px 16px;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      color: #444;
+      transition: 0.2s;
+    }
+    .admin-nav button.active {
+      background: #d9141e;
+      color: #fff;
+      border-color: #d9141e;
+    }
+    .panel-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #f0e4e5; }
+    th { background: #fff5f6; color: #d9141e; font-weight: 700; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .badge-green { background: #e6f7ed; color: #10a352; }
+    .badge-red { background: #ffe8ea; color: #d9141e; }
+  </style>
+</head>
+<body>
+
+<div class="admin-wrap">
+  <div class="admin-header anim-down">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <img src="logo.png" onerror="this.src='https://via.placeholder.com/52/fff/d9141e?text=A'" style="width:52px;height:52px;border-radius:50%;background:#fff;object-fit:cover;" />
+      <div>
+        <h2 style="font-size:20px;">Invest & Earn — Admin Panel</h2>
+        <p style="font-size:12px; opacity:0.9;">Real-time Control Center</p>
+      </div>
+    </div>
+    <a href="index.html" target="_blank" style="background:#fff; color:#d9141e; padding:10px 18px; border-radius:30px; text-decoration:none; font-weight:700; font-size:13px;">Open User App ↗</a>
+  </div>
+
+  <!-- 7 ADMIN FEATURE TABS -->
+  <div class="admin-nav">
+    <button class="active" onclick="openAdminTab('users', this)"><i class="fa fa-users"></i> 1. User Management</button>
+    <button onclick="openAdminTab('popup', this)"><i class="fa fa-window-restore"></i> 2. Startup Pop-up</button>
+    <button onclick="openAdminTab('products', this)"><i class="fa fa-box-open"></i> 3. Products & Price Hike</button>
+    <button onclick="openAdminTab('analytics', this)"><i class="fa fa-chart-bar"></i> 4. Views & Purchases</button>
+    <button onclick="openAdminTab('maintenance', this)"><i class="fa fa-screwdriver-wrench"></i> 5. Maintenance Mode</button>
+    <button onclick="openAdminTab('support', this)"><i class="fa fa-headset"></i> 6. Support Contact</button>
+    <button onclick="openAdminTab('payment', this)"><i class="fa fa-qrcode"></i> 7. Payment Modes (UPI/TON)</button>
+  </div>
+
+  <!-- 1. USER MANAGEMENT -->
+  <div id="tab-users" class="admin-tab-content panel-card anim-up">
+    <h3 style="margin-bottom:14px;">User Management</h3>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Balance</th>
+            <th>Spins</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="adminUsersTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 2. POP-UPS MANAGEMENT AT APP START -->
+  <div id="tab-popup" class="admin-tab-content panel-card anim-up" style="display:none;">
+    <h3 style="margin-bottom:14px;">Startup Pop-up Management</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Show Popup at App Start</label>
+        <select id="admPopEnabled">
+          <option value="true">Enabled (ON)</option>
+          <option value="false">Disabled (OFF)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Popup Title</label>
+        <input type="text" id="admPopTitle" placeholder="Welcome To Invest & Earn" />
+      </div>
+      <div class="field">
+        <label>Min Deposit (₹)</label>
+        <input type="number" id="admPopMinDep" />
+      </div>
+      <div class="field">
+        <label>Min Withdraw (₹)</label>
+        <input type="number" id="admPopMinWith" />
+      </div>
+      <div class="field">
+        <label>Level 1 Commission (%)</label>
+        <input type="number" id="admPopL1" />
+      </div>
+      <div class="field">
+        <label>Level 2 Commission (%)</label>
+        <input type="number" id="admPopL2" />
+      </div>
+      <div class="field">
+        <label>Level 3 Commission (%)</label>
+        <input type="number" id="admPopL3" />
+      </div>
+      <div class="field">
+        <label>Telegram Channel Link</label>
+        <input type="text" id="admChannelLink" />
+      </div>
+    </div>
+    <button class="btn-primary" style="max-width:240px;" onclick="savePopupSettings()">Save Popup Settings</button>
+  </div>
+
+  <!-- 3. PRODUCTS & PRICE HIKE SETTINGS -->
+  <div id="tab-products" class="admin-tab-content panel-card anim-up" style="display:none;">
+    <h3 style="margin-bottom:14px;">Add / Update Product & Price Hike Timer</h3>
+    <div class="form-grid">
+      <input type="hidden" id="editProdId" />
+      <div class="field">
+        <label>Product Name</label>
+        <input type="text" id="prodName" placeholder="e.g. Offer Plan - Daily Withdrawal" />
+      </div>
+      <div class="field">
+        <label>Plan Category</label>
+        <select id="prodCategory">
+          <option value="normal">Normal Plan</option>
+          <option value="vip">Vip Plan</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Current Price (₹)</label>
+        <input type="number" id="prodPrice" placeholder="720" />
+      </div>
+      <div class="field">
+        <label>Daily Income (₹)</label>
+        <input type="number" id="prodDaily" placeholder="4354" />
+      </div>
+      <div class="field">
+        <label>Cycle Duration (Days)</label>
+        <input type="number" id="prodDays" placeholder="2" />
+      </div>
+      <div class="field">
+        <label style="color:#d9141e;">Future Price Increase Amount (₹)</label>
+        <input type="number" id="prodIncAmt" placeholder="150" />
+      </div>
+      <div class="field">
+        <label style="color:#d9141e;">Price Will Increase In (Days)</label>
+        <input type="number" id="prodIncDays" placeholder="3" />
+      </div>
+      <div class="field">
+        <label>Image URL (Default: logo.png)</label>
+        <input type="text" id="prodImage" value="logo.png" />
+      </div>
+    </div>
+    <button class="btn-primary" style="max-width:240px; margin-bottom:24px;" onclick="saveProduct()">Save Product</button>
+
+    <h4 style="margin-bottom:10px;">Existing Products</h4>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Daily / Days</th>
+            <th>Price Hike Info (Shown on Buy)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="adminProductsTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. PRODUCT VIEWS & PURCHASES -->
+  <div id="tab-analytics" class="admin-tab-content panel-card anim-up" style="display:none;">
+    <h3 style="margin-bottom:14px;">Product Views & Purchase Statistics</h3>
+    <div style="overflow-x:auto; margin-bottom:24px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Product Name</th>
+            <th>Total Views</th>
+            <th>Total Purchases</th>
+            <th>Conversion Rate</th>
+          </tr>
+        </thead>
+        <tbody id="adminViewsTable"></tbody>
+      </table>
+    </div>
+
+    <h4 style="margin-bottom:10px;">Recent User Orders & UTR Verification</h4>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>User Phone</th>
+            <th>Plan</th>
+            <th>Amount</th>
+            <th>Mode</th>
+            <th>UTR / Hash</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="adminOrdersTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5. MAINTENANCE MODE -->
+  <div id="tab-maintenance" class="admin-tab-content panel-card anim-up" style="display:none;">
+    <h3 style="margin-bottom:14px;">Maintenance Mode Control</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Maintenance Mode Status</label>
+        <select id="admMaintEnabled">
+          <option value="false">OFF (App Live)</option>
+          <option value="true">ON (Show Maintenance Screen to Users)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Maintenance Message</label>
+        <input type="text" id="admMaintMsg" placeholder="System is under upgrade..." />
+      </div>
+    </div>
+    <button class="btn-primary" style="max-width:240px;" onclick="saveMaintenance()">Update Maintenance Mode</button>
+  </div>
+
+  <!-- 6. SUPPORT CONTACT -->
+  <div id="tab-support" class="admin-tab-content panel-card anim-up" style="display:none;">
+    <h3 style="margin-bottom:14px;">Customer Support Contact Settings</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Support URL (Telegram / WhatsApp Link)</label>
+        <input type="text" id="admSupportLink" placeholder="https://t.me/your_support" />
+      </div>
+    </div>
+    <button class="btn-primary" style="max-width:240px;" onclick="saveSupport()">Save Support Contact</button>
+  </div>
+
+  <!-- 7. PAYMENT MODES (UPI & TON) -->
+  <div id="tab-payment" class="admin-tab-content panel-card anim-up" style="display:none;">
+    <h3 style="margin-bottom:14px;">Payment Gateway Settings (UPI & TON)</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Mode 1: UPI Payment</label>
+        <select id="admUpiEnabled">
+          <option value="true">Enabled</option>
+          <option value="false">Disabled</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>UPI ID (QR Auto-Generates for this ID)</label>
+        <input type="text" id="admUpiId" value="devanshpaykrde@fam" />
+      </div>
+      <div class="field">
+        <label>Merchant Display Name</label>
+        <input type="text" id="admMerchantName" value="Invest and Earn" />
+      </div>
+      <div class="field">
+        <label>Mode 2: TON Crypto Payment</label>
+        <select id="admTonEnabled">
+          <option value="true">Enabled</option>
+          <option value="false">Disabled</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>TON Wallet Address</label>
+        <input type="text" id="admTonAddress" value="UQDOdReNMCzsmA2VWJfkPUlsfDQkEeVpxRWi4CQ7_P1wMErT" />
+      </div>
+      <div class="field">
+        <label>1 TON Price in INR (₹)</label>
+        <input type="number" id="admTonRate" value="480" />
+      </div>
+    </div>
+    <button class="btn-primary" style="max-width:240px;" onclick="savePaymentSettings()">Save Payment Modes</button>
+  </div>
+</div>
+
+<script src="firebase-api.js"></script>
+<script>
+  let productsCache = {};
+
+  window.addEventListener("DOMContentLoaded", async () => {
+    await initDatabaseDefaults();
+
+    // Load Settings
+    db.ref("settings").on("value", (snap) => {
+      const s = { ...DEFAULT_SETTINGS, ...(snap.val() || {}) };
+      document.getElementById("admPopEnabled").value = String(s.popup?.enabled ?? true);
+      document.getElementById("admPopTitle").value = s.popup?.title || "";
+      document.getElementById("admPopMinDep").value = s.popup?.minDeposit || 250;
+      document.getElementById("admPopMinWith").value = s.popup?.minWithdraw || 120;
+      document.getElementById("admPopL1").value = s.popup?.level1 || 40;
+      document.getElementById("admPopL2").value = s.popup?.level2 || 3;
+      document.getElementById("admPopL3").value = s.popup?.level3 || 1;
+      document.getElementById("admChannelLink").value = s.channelLink || "";
+
+      document.getElementById("admMaintEnabled").value = String(s.maintenance ?? false);
+      document.getElementById("admMaintMsg").value = s.maintenanceMsg || "";
+      document.getElementById("admSupportLink").value = s.supportLink || "";
+
+      document.getElementById("admUpiEnabled").value = String(s.upiEnabled ?? true);
+      document.getElementById("admUpiId").value = s.upiId || "devanshpaykrde@fam";
+      document.getElementById("admMerchantName").value = s.merchantName || "Invest and Earn";
+      document.getElementById("admTonEnabled").value = String(s.tonEnabled ?? true);
+      document.getElementById("admTonAddress").value = s.tonAddress || "UQDOdReNMCzsmA2VWJfkPUlsfDQkEeVpxRWi4CQ7_P1wMErT";
+      document.getElementById("admTonRate").value = s.tonRateInr || 480;
+    });
+
+    // Load Users
+    db.ref("users").on("value", (snap) => {
+      const users = snap.val() || {};
+      const tbody = document.getElementById("adminUsersTable");
+      tbody.innerHTML = "";
+      Object.values(users).forEach(u => {
+        tbody.innerHTML += `<tr>
+          <td><b>${u.name}</b></td>
+          <td>+91 ${u.phone}</td>
+          <td>₹${u.balance || 0}</td>
+          <td>${u.spins || 0}</td>
+          <td><span class="badge ${u.blocked ? 'badge-red' : 'badge-green'}">${u.blocked ? 'Blocked' : 'Active'}</span></td>
+          <td>
+            <button onclick="addUserBalance('${u.phone}', ${u.balance || 0})" style="padding:5px 10px;border-radius:8px;border:none;background:#10a352;color:#fff;cursor:pointer;font-size:11px;">+ Balance</button>
+            <button onclick="toggleBlockUser('${u.phone}', ${!u.blocked})" style="padding:5px 10px;border-radius:8px;border:none;background:#d9141e;color:#fff;cursor:pointer;font-size:11px;">${u.blocked ? 'Unblock' : 'Block'}</button>
+          </td>
+        </tr>`;
+      });
+    });
+
+    // Load Products & Analytics
+    db.ref("products").on("value", (snap) => {
+      productsCache = snap.val() || {};
+      const pBody = document.getElementById("adminProductsTable");
+      const vBody = document.getElementById("adminViewsTable");
+      pBody.innerHTML = "";
+      vBody.innerHTML = "";
+
+      Object.values(productsCache).forEach(p => {
+        pBody.innerHTML += `<tr>
+          <td><b>${p.name}</b></td>
+          <td>${p.category.toUpperCase()}</td>
+          <td>₹${p.price}</td>
+          <td>₹${p.dailyIncome} / ${p.days}d</td>
+          <td>+₹${p.priceIncreaseAmount || 0} in <b>${p.priceIncreaseDays || 0} days</b></td>
+          <td>
+            <button onclick="editProduct('${p.id}')" style="padding:5px 10px;border-radius:8px;border:none;background:#0088cc;color:#fff;cursor:pointer;font-size:11px;">Edit</button>
+            <button onclick="deleteProduct('${p.id}')" style="padding:5px 10px;border-radius:8px;border:none;background:#d9141e;color:#fff;cursor:pointer;font-size:11px;">Delete</button>
+          </td>
+        </tr>`;
+
+        const views = p.views || 0;
+        const buys = p.purchases || 0;
+        const conv = views > 0 ? ((buys / views) * 100).toFixed(1) + "%" : "0%";
+        vBody.innerHTML += `<tr>
+          <td><b>${p.name}</b></td>
+          <td><i class="fa fa-eye"></i> ${views}</td>
+          <td><i class="fa fa-bag-shopping"></i> ${buys}</td>
+          <td><span class="badge badge-green">${conv}</span></td>
+        </tr>`;
+      });
+    });
+
+    // Load Orders
+    db.ref("orders").on("value", (snap) => {
+      const orders = snap.val() || {};
+      const oBody = document.getElementById("adminOrdersTable");
+      oBody.innerHTML = "";
+      Object.values(orders).reverse().forEach(o => {
+        oBody.innerHTML += `<tr>
+          <td>${o.orderId}</td>
+          <td>${o.userPhone}</td>
+          <td>${o.productName}</td>
+          <td><b>₹${o.amount}</b></td>
+          <td>${o.payMode.toUpperCase()}</td>
+          <td><code>${o.utr}</code></td>
+          <td><span class="badge ${o.status === 'Approved' ? 'badge-green' : 'badge-red'}">${o.status}</span></td>
+          <td>
+            ${o.status !== 'Approved' ? `<button onclick="approveOrder('${o.orderId}', '${o.userPhone}', ${o.amount}, '${o.productId}')" style="padding:5px 10px;border-radius:8px;border:none;background:#10a352;color:#fff;cursor:pointer;font-size:11px;">Approve</button>` : 'Done'}
+          </td>
+        </tr>`;
+      });
+    });
+  });
+
+  function openAdminTab(tabName, btn) {
+    document.querySelectorAll(".admin-tab-content").forEach(el => el.style.display = "none");
+    document.querySelectorAll(".admin-nav button").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tabName).style.display = "block";
+    btn.classList.add("active");
+  }
+
+  // 1. User Actions
+  function addUserBalance(phone, currBal) {
+    const add = prompt("Enter amount to add to +91 " + phone + ":", "500");
+    if (add && !isNaN(add)) {
+      db.ref(`users/${phone}/balance`).set(Number(currBal) + Number(add));
+    }
+  }
+  function toggleBlockUser(phone, blockState) {
+    db.ref(`users/${phone}/blocked`).set(blockState);
+  }
+
+  // 2. Save Startup Popup
+  function savePopupSettings() {
+    db.ref("settings/popup").set({
+      enabled: document.getElementById("admPopEnabled").value === "true",
+      title: document.getElementById("admPopTitle").value,
+      minDeposit: Number(document.getElementById("admPopMinDep").value),
+      minWithdraw: Number(document.getElementById("admPopMinWith").value),
+      level1: Number(document.getElementById("admPopL1").value),
+      level2: Number(document.getElementById("admPopL2").value),
+      level3: Number(document.getElementById("admPopL3").value)
+    });
+    db.ref("settings/channelLink").set(document.getElementById("admChannelLink").value);
+    alert("Startup Pop-up settings saved!");
+  }
+
+  // 3. Save / Edit Product
+  function saveProduct() {
+    const id = document.getElementById("editProdId").value || ("prod_" + Date.now());
+    const existing = productsCache[id] || {};
+    db.ref("products/" + id).set({
+      id,
+      name: document.getElementById("prodName").value,
+      category: document.getElementById("prodCategory").value,
+      price: Number(document.getElementById("prodPrice").value),
+      dailyIncome: Number(document.getElementById("prodDaily").value),
+      days: Number(document.getElementById("prodDays").value),
+      priceIncreaseAmount: Number(document.getElementById("prodIncAmt").value),
+      priceIncreaseDays: Number(document.getElementById("prodIncDays").value),
+      image: document.getElementById("prodImage").value || "logo.png",
+      limit: 10,
+      views: existing.views || 0,
+      purchases: existing.purchases || 0
+    });
+    document.getElementById("editProdId").value = "";
+    alert("Product saved successfully!");
+  }
+
+  function editProduct(id) {
+    const p = productsCache[id];
+    if (!p) return;
+    document.getElementById("editProdId").value = p.id;
+    document.getElementById("prodName").value = p.name;
+    document.getElementById("prodCategory").value = p.category;
+    document.getElementById("prodPrice").value = p.price;
+    document.getElementById("prodDaily").value = p.dailyIncome;
+    document.getElementById("prodDays").value = p.days;
+    document.getElementById("prodIncAmt").value = p.priceIncreaseAmount || 0;
+    document.getElementById("prodIncDays").value = p.priceIncreaseDays || 0;
+    document.getElementById("prodImage").value = p.image || "logo.png";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function deleteProduct(id) {
+    if (confirm("Delete this product?")) db.ref("products/" + id).remove();
+  }
+
+  // 4. Approve Order
+  async function approveOrder(orderId, phone, amount, prodId) {
+    await db.ref(`orders/${orderId}/status`).set("Approved");
+    if (prodId === "wallet_recharge") {
+      db.ref(`users/${phone}/balance`).transaction(b => (b || 0) + Number(amount));
+      db.ref(`users/${phone}/rechargeBalance`).transaction(r => (r || 0) + Number(amount));
+    } else {
+      db.ref(`users/${phone}/spins`).transaction(s => (s || 0) + 1);
+    }
+    alert("Order Approved!");
+  }
+
+  // 5. Maintenance Mode
+  function saveMaintenance() {
+    db.ref("settings").update({
+      maintenance: document.getElementById("admMaintEnabled").value === "true",
+      maintenanceMsg: document.getElementById("admMaintMsg").value
+    });
+    alert("Maintenance mode updated!");
+  }
+
+  // 6. Support Contact
+  function saveSupport() {
+    db.ref("settings/supportLink").set(document.getElementById("admSupportLink").value);
+    alert("Support link updated!");
+  }
+
+  // 7. Payment Settings
+  function savePaymentSettings() {
+    db.ref("settings").update({
+      upiEnabled: document.getElementById("admUpiEnabled").value === "true",
+      upiId: document.getElementById("admUpiId").value.trim(),
+      merchantName: document.getElementById("admMerchantName").value.trim(),
+      tonEnabled: document.getElementById("admTonEnabled").value === "true",
+      tonAddress: document.getElementById("admTonAddress").value.trim(),
+      tonRateInr: Number(document.getElementById("admTonRate").value)
+    });
+    alert("UPI & TON payment settings saved!");
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Invest & Earn</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #d9141e;
+      --primary-dark: #a60a12;
+      --primary-light: #fff0f1;
+      --bg-body: #fdf5f6;
+      --card-bg: #ffffff;
+      --text-dark: #1f1f1f;
+      --text-muted: #757575;
+      --shadow: 0 8px 24px rgba(217, 20, 30, 0.08);
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #f4eaeb;
+      color: var(--text-dark);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-body);
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+      padding-bottom: 92px;
+      box-shadow: 0 0 32px rgba(0, 0, 0, 0.1);
+    }
+
+    @keyframes popUp {
+      0% { opacity: 0; transform: scale(0.84); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes slideUp {
+      0% { opacity: 0; transform: translateY(26px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideDown {
+      0% { opacity: 0; transform: translateY(-26px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideLeft {
+      0% { opacity: 0; transform: translateX(30px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideRight {
+      0% { opacity: 0; transform: translateX(-30px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    .anim-pop { animation: popUp 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    .anim-up { animation: slideUp 0.36s ease-out forwards; }
+    .anim-down { animation: slideDown 0.36s ease-out forwards; }
+    .anim-left { animation: slideLeft 0.32s ease-out forwards; }
+    .anim-right { animation: slideRight 0.32s ease-out forwards; }
+
+    #inAppToast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      width: calc(100% - 32px);
+      max-width: 400px;
+      background: #1f1f1f;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      z-index: 10000;
+      transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    #inAppToast.show { transform: translateX(-50%) translateY(0); }
+    #inAppToast.success { background: #10a352; }
+    #inAppToast.error { background: #d9141e; }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #e51923, #b50912);
+      color: #fff;
+      border: none;
+      padding: 13px 18px;
+      border-radius: 50px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(217, 20, 30, 0.25);
+    }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-outline {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 50px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .input-box {
+      background: #fff;
+      border-radius: 50px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+      border: 1px solid #f2d9dc;
+    }
+    .input-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .input-box input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 14px;
+      background: transparent;
+      color: var(--text-dark);
+    }
+
+    .otp-btn {
+      background: #d9141e;
+      color: #fff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      min-width: 76px;
+    }
+    .otp-btn:disabled {
+      background: #888;
+      cursor: not-allowed;
+    }
+
+    .auth-banner {
+      background: linear-gradient(180deg, #b80710 0%, #e61c26 100%);
+      height: 186px;
+      border-bottom-left-radius: 30px;
+      border-bottom-right-radius: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      position: relative;
+    }
+    .auth-logo-circle {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: #fff;
+      padding: 4px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      position: absolute;
+      bottom: -39px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .auth-logo-circle img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+    .auth-card {
+      background: #fff;
+      margin: 14px 16px 20px;
+      padding: 48px 18px 22px;
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+    }
+    .auth-tabs {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 20px;
+    }
+    .auth-tab {
+      font-size: 17px;
+      font-weight: 700;
+      color: #999;
+      padding-bottom: 8px;
+      cursor: pointer;
+      position: relative;
+    }
+    .auth-tab.active { color: var(--primary); }
+    .auth-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 10%;
+      width: 80%;
+      height: 3.5px;
+      background: var(--primary);
+      border-radius: 4px;
+    }
+
+    /* Clean Green OTP Status Box */
+    #otpStatusBox {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #eafaf0;
+      border: 1px solid #a7e3be;
+      font-size: 13px;
+      font-weight: 600;
+      color: #137a3a;
+      text-align: center;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 14px 16px;
+    }
+    .quick-item {
+      background: #fff;
+      border-radius: 16px;
+      padding: 12px 6px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    .quick-icon {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 6px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+    }
+    .quick-item span { font-size: 12px; font-weight: 600; color: #333; }
+
+    .plan-toggle {
+      display: flex;
+      background: #fff;
+      margin: 14px 16px;
+      border-radius: 50px;
+      padding: 4px;
+      box-shadow: var(--shadow);
+    }
+    .plan-toggle button {
+      flex: 1;
+      border: none;
+      padding: 10px;
+      border-radius: 50px;
+      font-weight: 600;
+      font-size: 14px;
+      background: transparent;
+      color: #666;
+      cursor: pointer;
+    }
+    .plan-toggle button.active {
+      background: linear-gradient(135deg, #e51923, #b50912);
+      color: #fff;
+    }
+
+    .product-card {
+      background: #fff;
+      margin: 14px 16px;
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid #fae3e5;
+    }
+    .product-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; color: var(--text-dark); }
+    .product-body { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+    .product-img-wrap {
+      width: 108px;
+      height: 108px;
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+      background: #fff0f1;
+    }
+    .product-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .limit-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .product-stats { flex: 1; }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .stat-label { color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+    .stat-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+    .stat-val { font-weight: 700; color: var(--primary); font-size: 14px; }
+    .stat-val.dark { color: var(--text-dark); }
+
+    .reward-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .reward-box {
+      background: #fff5f6;
+      border-radius: 14px;
+      padding: 12px 6px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 14px;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      height: 68px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      z-index: 90;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #999;
+      cursor: pointer;
+      flex: 1;
+    }
+    .nav-item.active { color: var(--primary); }
+    .nav-item i { font-size: 18px; margin-bottom: 3px; }
+    .nav-center-wheel {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff3b3b, #b30009);
+      border: 4px solid #fff;
+      margin-top: -26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      box-shadow: 0 6px 16px rgba(217, 20, 30, 0.4);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 390px;
+      border-radius: 24px;
+      padding: 20px;
+      position: relative;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .floating-support {
+      position: fixed;
+      bottom: 84px;
+      right: 14px;
+      background: #10a352;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 50px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 16px rgba(16, 163, 82, 0.35);
+      text-decoration: none;
+      z-index: 85;
+    }
+  </style>
+</head>
+<body>
+
+<div id="inAppToast">
+  <i id="toastIcon" class="fa fa-circle-info"></i>
+  <span id="toastMessage">Notification</span>
+</div>
+
+<div class="app-container" id="appRoot">
+
+  <div id="maintenanceScreen" style="display:none; position:fixed; inset:0; background:#fff; z-index:9999; flex-direction:column; align-items:center; justify-content:center; padding:30px; text-align:center;">
+    <img class="app-logo-img" src="logo.png" alt="Logo" style="width:86px;height:86px;border-radius:50%;margin-bottom:16px;" />
+    <h2 style="color:#d9141e; margin-bottom:8px;">Under Maintenance</h2>
+    <p id="maintenanceText" style="color:#666; font-size:14px;"></p>
+  </div>
+
+  <div id="authSection">
+    <div class="auth-banner anim-down">
+      <h2 style="font-weight:800;">Invest & Earn</h2>
+      <p style="font-size:12px; opacity:0.9;">Smart Daily Returns Platform</p>
+      <div class="auth-logo-circle">
+        <img class="app-logo-img" src="logo.png" alt="Logo" />
+      </div>
+    </div>
+
+    <div class="auth-card anim-up">
+      <div class="auth-tabs">
+        <div class="auth-tab" id="tabLogin" onclick="switchAuthTab('login')">Login</div>
+        <div class="auth-tab active" id="tabRegister" onclick="switchAuthTab('register')">Register</div>
+      </div>
+
+      <div id="registerForm">
+        <div class="input-box">
+          <div class="input-icon"><i class="fa fa-user"></i></div>
+          <input type="text" id="regName" placeholder="Enter Your Name" />
+        </div>
+        <div class="input-box">
+          <div class="input-icon"><i class="fa fa-phone"></i></div>
+          <span style="font-weight:700; color:#444;">+91</span>
+          <input type="tel" id="regPhone" maxlength="10" placeholder="Enter Phone Number" />
+        </div>
+        <div class="input-box">
+          <div class="input-icon"><i class="fa fa-shield-halved"></i></div>
+          <input type="number" id="regOtp" placeholder="Enter 6-Digit OTP" />
+          <button type="button" onclick="handleSendOtp('reg')" id="regOtpBtn" class="otp-btn">Send OTP</button>
+        </div>
+        <div class="input-box">
+          <div class="input-icon"><i class="fa fa-lock"></i></div>
+          <input type="password" id="regPass" placeholder="Create New Password" />
+        </div>
+        <div class="input-box">
+          <div class="input-icon"><i class="fa fa-user-plus"></i></div>
+          <input type="text" id="regInvite" placeholder="Invite Code" value="162353" />
+        </div>
+        <button type="button" id="registerSubmitBtn" class="btn-primary" onclick="registerUser()">Register Now <i class="fa fa-arrow-right"></i></button>
+      </div>
+
+      <div id="loginForm" style="display:none;">
+        <div class="input-box">
+          <div class="input-icon"><i class="fa fa-phone"></i></div>
+          <span style="font-weight:700; color:#444;">+91</span>
+          <input type="tel" id="loginPhone" maxlength="10" placeholder="Enter Phone Number" />
+        </div>
+        <div class="input-box">
+          <div class="input-icon"><i class="fa fa-lock"></i></div>
+          <input type="password" id="loginPass" placeholder="Enter Password" />
+        </div>
+        <div class="input-box">
+          <div class="input-icon"><i class="fa fa-key"></i></div>
+          <input type="number" id="loginOtp" placeholder="Enter OTP" />
+          <button type="button" onclick="handleSendOtp('login')" id="loginOtpBtn" class="otp-btn">Send OTP</button>
+        </div>
+        <button type="button" id="loginSubmitBtn" class="btn-primary" onclick="loginUser()">Login Now <i class="fa fa-arrow-right"></i></button>
+      </div>
+
+      <div id="otpStatusBox"></div>
+    </div>
+  </div>
+
+  <div id="mainApp" style="display:none;">
+    <div id="page-home" class="page-view anim-up">
+      <div style="padding:14px 16px 0;">
+        <div style="background:linear-gradient(135deg,#c90c16,#ff3b45); border-radius:22px; padding:18px; color:#fff; display:flex; align-items:center; justify-content:space-between; box-shadow:0 10px 22px rgba(217,20,30,0.25);">
+          <div>
+            <span style="background:rgba(255,255,255,0.2); padding:3px 10px; border-radius:20px; font-size:11px;">Official Partner</span>
+            <h2 style="font-size:21px; margin:6px 0 4px;">Invest & Earn</h2>
+            <p style="font-size:12px; opacity:0.9;">Daily Instant Payouts & VIP Rewards</p>
+          </div>
+          <img class="app-logo-img" src="logo.png" alt="Logo" style="width:68px;height:68px;border-radius:50%;border:3px solid #fff;background:#fff;object-fit:cover;" />
+        </div>
+      </div>
+
+      <div class="quick-grid">
+        <div class="quick-item" onclick="openRechargeModal()">
+          <div class="quick-icon"><i class="fa fa-wallet"></i></div>
+          <span>Recharge</span>
+        </div>
+        <div class="quick-item" onclick="openWithdrawModal()">
+          <div class="quick-icon"><i class="fa fa-money-bill-transfer"></i></div>
+          <span>Withdraw</span>
+        </div>
+        <div class="quick-item" onclick="switchTab('team')">
+          <div class="quick-icon"><i class="fa fa-share-nodes"></i></div>
+          <span>Invite</span>
+        </div>
+        <div class="quick-item" onclick="openSupport()">
+          <div class="quick-icon"><i class="fa fa-headset"></i></div>
+          <span>Online</span>
+        </div>
+      </div>
+
+      <div class="plan-toggle">
+        <button id="btnNormalPlan" class="active" onclick="filterPlans('normal')">Normal Plan</button>
+        <button id="btnVipPlan" onclick="filterPlans('vip')">Vip Plan</button>
+      </div>
+
+      <div id="productListContainer"></div>
+    </div>
+
+    <div id="page-income" class="page-view anim-left" style="display:none;">
+      <div style="background:linear-gradient(180deg,#c90c16,#e81e28); padding:26px 16px 42px; color:#fff; text-align:center; border-bottom-left-radius:28px; border-bottom-right-radius:28px;">
+        <h3>My Orders</h3>
+      </div>
+      <div style="background:#fff; margin:-24px 16px 16px; border-radius:20px; padding:18px; display:grid; grid-template-columns:repeat(3,1fr); text-align:center; box-shadow:var(--shadow);">
+        <div><h4 id="statTotalInvested" style="color:#d9141e;">₹0</h4><span style="font-size:11px;color:#777;">Total invested</span></div>
+        <div style="border-left:1px solid #f0d8da; border-right:1px solid #f0d8da;"><h4 id="statDailyIncome" style="color:#d9141e;">₹0</h4><span style="font-size:11px;color:#777;">Daily income</span></div>
+        <div><h4 id="statActivePlans" style="color:#222;">0</h4><span style="font-size:11px;color:#777;">Active plans</span></div>
+      </div>
+      <div id="userOrdersList" style="padding:0 16px;"></div>
+    </div>
+
+    <!-- FIXED LUCKY SPIN WHEEL (CENTER BUTTON DOES NOT ROTATE/FLIP) -->
+    <div id="page-wheel" class="page-view anim-pop" style="display:none;">
+      <div style="background:linear-gradient(180deg,#c90c16,#e81e28); padding:22px 16px 36px; color:#fff; text-align:center; border-bottom-left-radius:28px; border-bottom-right-radius:28px;">
+        <h3 style="margin-bottom:16px;">Lucky Spin</h3>
+        <div style="position:relative; width:230px; height:230px; margin:0 auto;">
+          <!-- Pointer -->
+          <div style="position:absolute; top:-10px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:11px solid transparent; border-right:11px solid transparent; border-top:18px solid #fff; z-index:4;"></div>
+          <!-- Rotating Wheel Disc Only -->
+          <div id="wheelSpinner" style="width:100%; height:100%; border-radius:50%; border:7px solid #ff9aa0; background:conic-gradient(#fff 0deg 45deg, #d9141e 45deg 90deg, #fff 90deg 135deg, #d9141e 135deg 180deg, #fff 180deg 225deg, #d9141e 225deg 270deg, #fff 270deg 315deg, #d9141e 315deg 360deg); transition:transform 3.5s cubic-bezier(0.17, 0.67, 0.12, 0.99); box-shadow:0 10px 24px rgba(0,0,0,0.25);"></div>
+          <!-- Fixed Upright Center SPIN Button -->
+          <button type="button" onclick="spinWheel()" style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:70px; height:70px; border-radius:50%; background:#a81920; color:#fff; border:4px solid #fff; font-weight:800; font-size:14px; cursor:pointer; z-index:5; box-shadow:0 4px 12px rgba(0,0,0,0.3);">SPIN</button>
+        </div>
+      </div>
+
+      <div style="background:#fff; margin:-18px 16px 14px; border-radius:20px; padding:16px; display:flex; align-items:center; justify-content:space-between; box-shadow:var(--shadow);">
+        <div><h3 id="spinsLeftCount" style="color:#d9141e; font-size:22px;">1</h3><span style="font-size:12px;color:#777;">Spins left</span></div>
+        <button class="btn-primary" style="width:auto; padding:10px 22px;" onclick="spinWheel()">Spin Now</button>
+      </div>
+
+      <div style="background:#fff; margin:0 16px; border-radius:20px; padding:16px; box-shadow:var(--shadow);">
+        <h4 style="margin-bottom:4px;">Reward segments</h4>
+        <p style="font-size:12px;color:#777;">Daily cash rewards up to ₹400</p>
+        <div class="reward-grid">
+          <div class="reward-box">₹200</div>
+          <div class="reward-box">₹250</div>
+          <div class="reward-box">₹300</div>
+          <div class="reward-box">₹350</div>
+          <div class="reward-box">₹400</div>
+          <div class="reward-box">₹250</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-team" class="page-view anim-right" style="display:none;">
+      <div style="background:linear-gradient(180deg,#c90c16,#e81e28); padding:24px 16px 36px; color:#fff; border-bottom-left-radius:28px; border-bottom-right-radius:28px;">
+        <h3 style="text-align:center;margin-bottom:10px;">My Team</h3>
+        <h1 style="font-size:34px;">0</h1>
+        <p style="font-size:12px;opacity:0.9;">Members across 3 levels</p>
+      </div>
+      <div style="background:#fff; margin:16px; border-radius:20px; padding:16px; box-shadow:var(--shadow);">
+        <button class="btn-primary" style="margin-bottom:14px;" onclick="copyInviteLink()"><i class="fa fa-share-nodes"></i> Copy Invite Link</button>
+        <div class="stat-row"><span><b>Level 1</b></span><span class="stat-val">40%</span></div>
+        <div class="stat-row"><span><b>Level 2</b></span><span class="stat-val">3%</span></div>
+        <div class="stat-row" style="margin-bottom:0;"><span><b>Level 3</b></span><span class="stat-val">1%</span></div>
+      </div>
+    </div>
+
+    <div id="page-profile" class="page-view anim-up" style="display:none;">
+      <div style="background:linear-gradient(180deg,#b80710,#e61c26); padding:24px 16px 48px; color:#fff; text-align:center; border-bottom-left-radius:28px; border-bottom-right-radius:28px;">
+        <h3>Profile</h3>
+      </div>
+      <div style="background:#fff; margin:-32px 16px 14px; border-radius:22px; padding:18px; box-shadow:var(--shadow);">
+        <h3 id="profName" style="font-size:15px; color:#555; margin-bottom:2px;">Member</h3>
+        <h3 id="profPhone" style="font-size:16px; margin-bottom:12px;">+91 XXXXXXXXXX</h3>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); text-align:center;">
+          <div><h4 id="profAvailBal" style="color:#d9141e;">₹0</h4><span style="font-size:11px;color:#777;">Balance</span></div>
+          <div><h4 id="profRechargeBal" style="color:#d9141e;">₹0</h4><span style="font-size:11px;color:#777;">Recharge</span></div>
+          <div><h4 id="profTotalIncome" style="color:#d9141e;">₹0</h4><span style="font-size:11px;color:#777;">Income</span></div>
+        </div>
+      </div>
+      <div style="padding:0 16px;">
+        <button class="btn-outline" style="width:100%;" onclick="logoutUser()">Logout</button>
+      </div>
+    </div>
+
+    <a id="floatingSupportBtn" href="#" target="_blank" class="floating-support"><i class="fa fa-headset"></i> Support</a>
+
+    <div class="bottom-nav">
+      <div class="nav-item active" id="nav-home" onclick="switchTab('home')"><i class="fa fa-house"></i><span>Home</span></div>
+      <div class="nav-item" id="nav-income" onclick="switchTab('income')"><i class="fa fa-sack-dollar"></i><span>Income</span></div>
+      <div class="nav-item" id="nav-wheel" onclick="switchTab('wheel')"><div class="nav-center-wheel">SPIN</div><span>Wheel</span></div>
+      <div class="nav-item" id="nav-team" onclick="switchTab('team')"><i class="fa fa-users"></i><span>Team</span></div>
+      <div class="nav-item" id="nav-profile" onclick="switchTab('profile')"><i class="fa fa-user"></i><span>Profile</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="rechargeModal">
+  <div class="modal-box anim-pop">
+    <button class="modal-close" onclick="closeModal('rechargeModal')">✕</button>
+    <h3 style="margin-bottom:10px;">Recharge Wallet</h3>
+    <p style="font-size:12px;color:#666;margin-bottom:12px;">Enter amount to add via UPI QR or TON</p>
+    <div class="input-box">
+      <div class="input-icon"><i class="fa fa-indian-rupee-sign"></i></div>
+      <input type="number" id="rechargeAmountInput" value="500" placeholder="Enter Amount" />
+    </div>
+    <button class="btn-primary" onclick="submitRechargeModal()">Continue to Pay</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="withdrawModal">
+  <div class="modal-box anim-pop">
+    <button class="modal-close" onclick="closeModal('withdrawModal')">✕</button>
+    <h3 style="margin-bottom:10px;">Withdraw Funds</h3>
+    <p style="font-size:12px;color:#666;margin-bottom:12px;">Available Balance: <b id="modalAvailBal">₹0</b> (Min ₹120)</p>
+    <div class="input-box">
+      <div class="input-icon"><i class="fa fa-money-bill-wave"></i></div>
+      <input type="number" id="withdrawAmountInput" placeholder="Enter Withdraw Amount" />
+    </div>
+    <div class="input-box">
+      <div class="input-icon"><i class="fa fa-at"></i></div>
+      <input type="text" id="withdrawUpiInput" placeholder="Enter Your UPI ID" />
+    </div>
+    <button class="btn-primary" onclick="submitWithdrawModal()">Request Withdrawal</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="buyPreviewModal">
+  <div class="modal-box anim-up">
+    <button class="modal-close" onclick="closeModal('buyPreviewModal')">✕</button>
+    <h3 id="buyProdName" style="margin-bottom:10px; padding-right:28px;">Product</h3>
+    <div style="background:#fff3cd; border:1px solid #ffeeba; color:#856404; padding:12px; border-radius:14px; margin-bottom:14px; font-size:13px;">
+      <b>Price Hike Alert:</b> Price will increase by <b>₹<span id="buyIncAmount">0</span></b> in <b><span id="buyIncDays">0</span> days</b>!
+    </div>
+    <div style="background:#fff5f6; padding:12px; border-radius:14px; margin-bottom:14px;">
+      <div class="stat-row"><span>Current Price</span><b id="buyCurrPrice" style="color:#d9141e;">₹0</b></div>
+      <div class="stat-row"><span>After Hike Price</span><b id="buyFuturePrice">₹0</b></div>
+      <div class="stat-row" style="margin-bottom:0;"><span>Daily Return</span><b id="buyDailyInc" style="color:#10a352;">₹0</b></div>
+    </div>
+    <button class="btn-primary" onclick="proceedToPaymentPage()">Pay ₹<span id="buyBtnAmount">0</span> Now</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="paymentModal">
+  <div class="modal-box anim-pop">
+    <button class="modal-close" onclick="closeModal('paymentModal')">✕</button>
+    <div style="text-align:center; margin-bottom:12px;">
+      <h3 id="payMerchantTitle">Invest and Earn</h3>
+      <h2 style="color:#d9141e;">₹<span id="payAmountDisplay">0</span></h2>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <button id="modeUpiBtn" onclick="selectPayMode('upi')" class="btn-outline" style="flex:1; background:#d9141e; color:#fff;">UPI QR</button>
+      <button id="modeTonBtn" onclick="selectPayMode('ton')" class="btn-outline" style="flex:1;">TON</button>
+    </div>
+
+    <div id="upiPaymentSection" style="text-align:center;">
+      <div id="realUpiQrContainer" style="display:inline-block; padding:10px; background:#fff; border:2px dashed #d9141e; border-radius:16px; margin-bottom:10px;"></div>
+      <p style="font-size:12px; margin-bottom:8px;">UPI ID: <b id="payUpiIdText">devanshpaykrde@fam</b></p>
+      <a id="directUpiAppLink" href="#" class="btn-primary" style="text-decoration:none; margin-bottom:10px; background:#10a352;">Pay with UPI App</a>
+    </div>
+
+    <div id="tonPaymentSection" style="display:none; text-align:center;">
+      <div id="realTonQrContainer" style="display:inline-block; padding:10px; background:#fff; border:2px dashed #0088cc; border-radius:16px; margin-bottom:10px;"></div>
+      <p style="font-size:12px; margin-bottom:8px; word-break:break-all;">TON: <b id="payTonAddrText">UQDOdReNMCzsmA2VWJfkPUlsfDQkEeVpxRWi4CQ7_P1wMErT</b></p>
+      <a id="directTonAppLink" href="#" class="btn-primary" style="text-decoration:none; margin-bottom:10px; background:#0088cc;">Pay with TON Wallet</a>
+    </div>
+
+    <div class="input-box">
+      <div class="input-icon"><i class="fa fa-receipt"></i></div>
+      <input type="text" id="paymentUtrInput" placeholder="Enter UTR / Transaction ID" />
+    </div>
+    <button class="btn-primary" onclick="confirmOrderPayment()">Submit Payment</button>
+  </div>
+</div>
+
+<script>
+  const FALLBACK_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="58" fill="#d9141e"/>
+      <text x="60" y="68" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="24" font-weight="bold">I&amp;E</text>
+    </svg>
+  `);
+
+  document.querySelectorAll(".app-logo-img").forEach(img => {
+    img.onerror = () => { img.src = FALLBACK_LOGO; };
+  });
+
+  let toastTimer = null;
+  function showToast(msg, type = "info") {
+    const toast = document.getElementById("inAppToast");
+    const icon = document.getElementById("toastIcon");
+    document.getElementById("toastMessage").innerText = msg;
+    toast.className = "show " + type;
+    icon.className = type === "success" ? "fa fa-circle-check" : (type === "error" ? "fa fa-circle-exclamation" : "fa fa-circle-info");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.className = "";
+    }, 3200);
+  }
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBwM-yr2KEkfj-a6UBRB7PEKpH6LbhbXX8",
+    authDomain: "appcreator99-1eb09.firebaseapp.com",
+    databaseURL: "https://appcreator99-1eb09-default-rtdb.firebaseio.com",
+    projectId: "appcreator99-1eb09",
+    storageBucket: "appcreator99-1eb09.firebasestorage.app",
+    messagingSenderId: "475840782007",
+    appId: "1:475840782007:web:ca8fbbce28d4395019f732"
+  };
+
+  let db = null;
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+  } catch (e) {
+    console.warn("Firebase init warning:", e);
+  }
+
+  const OTP_API = {
+    url: "http://10.88.56.234:1024/api/send",
+    apiKey: "sms_8dc6e17b8b534610a969d618fccea41b"
+  };
+
+  let appSettings = {
+    maintenance: false,
+    maintenanceMsg: "Under maintenance.",
+    supportLink: "https://t.me/support",
+    upiEnabled: true,
+    upiId: "devanshpaykrde@fam",
+    merchantName: "Invest and Earn",
+    tonEnabled: true,
+    tonAddress: "UQDOdReNMCzsmA2VWJfkPUlsfDQkEeVpxRWi4CQ7_P1wMErT",
+    tonRateInr: 480
+  };
+
+  let allProducts = {
+    prod_1: { id: "prod_1", name: "Offer Plan - Daily Withdrawal", category: "normal", price: 720, dailyIncome: 4354, days: 2, priceIncreaseAmount: 150, priceIncreaseDays: 3, limit: 10 },
+    prod_2: { id: "prod_2", name: "Product A - Daily Withdrawal", category: "normal", price: 285, dailyIncome: 245, days: 30, priceIncreaseAmount: 65, priceIncreaseDays: 5, limit: 10 },
+    prod_3: { id: "prod_3", name: "VIP Gold Plan", category: "vip", price: 1500, dailyIncome: 1100, days: 15, priceIncreaseAmount: 300, priceIncreaseDays: 4, limit: 5 }
+  };
+
+  let currentPlanCategory = "normal";
+  let selectedProduct = null;
+  let activePayMode = "upi";
+  let generatedOtps = {};
+  let otpCooldownTimers = {};
+  let currentUser = null;
+  let currentWheelDeg = 0;
+
+  function enterMainPanel(userObj) {
+    currentUser = userObj;
+    if (userObj && userObj.phone) {
+      localStorage.setItem("user_phone", String(userObj.phone));
+    }
+    document.getElementById("authSection").style.display = "none";
+    document.getElementById("mainApp").style.display = "block";
+    updateProfileUI();
+    switchTab("home");
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    renderProducts();
+
+    const savedPhone = localStorage.getItem("user_phone");
+    if (savedPhone) {
+      enterMainPanel({
+        name: "Member",
+        phone: savedPhone,
+        balance: 0,
+        rechargeBalance: 0,
+        totalIncome: 0,
+        spins: 1
+      });
+    }
+
+    if (db) {
+      db.ref("settings").on("value", snap => {
+        if (snap.exists()) {
+          appSettings = { ...appSettings, ...snap.val() };
+          if (appSettings.maintenance) {
+            document.getElementById("maintenanceScreen").style.display = "flex";
+            document.getElementById("maintenanceText").innerText = appSettings.maintenanceMsg;
+          } else {
+            document.getElementById("maintenanceScreen").style.display = "none";
+          }
+          document.getElementById("floatingSupportBtn").href = appSettings.supportLink || "#";
+        }
+      });
+
+      db.ref("products").on("value", snap => {
+        if (snap.exists()) {
+          allProducts = snap.val();
+          renderProducts();
+        }
+      });
+
+      if (savedPhone) {
+        db.ref("users/" + savedPhone).on("value", snap => {
+          if (snap.exists()) {
+            currentUser = { ...currentUser, ...snap.val() };
+            updateProfileUI();
+          }
+        });
+      }
+    }
+  });
+
+  function switchAuthTab(tab) {
+    document.getElementById("tabLogin").classList.toggle("active", tab === "login");
+    document.getElementById("tabRegister").classList.toggle("active", tab === "register");
+    document.getElementById("loginForm").style.display = tab === "login" ? "block" : "none";
+    document.getElementById("registerForm").style.display = tab === "register" ? "block" : "none";
+  }
+
+  function start60SecTimer(btn, timerKey) {
+    if (otpCooldownTimers[timerKey]) {
+      clearInterval(otpCooldownTimers[timerKey]);
+    }
+    let remaining = 60;
+    btn.disabled = true;
+    btn.innerText = remaining + "s";
+
+    otpCooldownTimers[timerKey] = setInterval(() => {
+      remaining -= 1;
+      if (remaining > 0) {
+        btn.innerText = remaining + "s";
+      } else {
+        clearInterval(otpCooldownTimers[timerKey]);
+        btn.disabled = false;
+        btn.innerText = "Send OTP";
+      }
+    }, 1000);
+  }
+
+  async function handleSendOtp(type) {
+    const phoneInputId = type === "reg" ? "regPhone" : "loginPhone";
+    const btnId = type === "reg" ? "regOtpBtn" : "loginOtpBtn";
+    const phone = document.getElementById(phoneInputId).value.trim().replace(/\D/g, "");
+    const btn = document.getElementById(btnId);
+    const statusBox = document.getElementById("otpStatusBox");
+
+    if (phone.length !== 10) {
+      return showToast("Enter a valid 10-digit phone number", "error");
+    }
+    if (btn.disabled) {
+      return showToast("Please wait for the 60s timer to finish", "error");
+    }
+
+    const formattedPhone = "+91" + phone;
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    generatedOtps[phone] = otp;
+    start60SecTimer(btn, type + "_" + phone);
+
+    statusBox.style.display = "block";
+    statusBox.innerText = `OTP sent to ${formattedPhone}`;
+
+    try {
+      await fetch(OTP_API.url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": OTP_API.apiKey
+        },
+        body: JSON.stringify({
+          phone_number: formattedPhone,
+          message: `Your Invest & Earn OTP is ${otp}`
+        })
+      });
+    } catch (err) {
+      console.warn("OTP request notice:", err);
+    }
+
+    showToast(`OTP sent to ${formattedPhone}`, "success");
+  }
+
+  async function registerUser() {
+    const name = document.getElementById("regName").value.trim();
+    const phone = document.getElementById("regPhone").value.trim().replace(/\D/g, "");
+    const otp = document.getElementById("regOtp").value.trim();
+    const pass = document.getElementById("regPass").value.trim();
+    const invite = document.getElementById("regInvite").value.trim();
+
+    if (!name || phone.length !== 10 || !pass) {
+      return showToast("Fill Name, 10-digit Phone and Password", "error");
+    }
+    if (!otp || otp.length < 4) {
+      return showToast("Enter the OTP to verify", "error");
+    }
+    if (generatedOtps[phone] && generatedOtps[phone] !== otp) {
+      return showToast("OTP does not match", "error");
+    }
+
+    const user = {
+      name,
+      phone,
+      password: pass,
+      inviteCode: invite || "162353",
+      balance: 0,
+      rechargeBalance: 0,
+      totalIncome: 0,
+      spins: 1
+    };
+
+    const submitBtn = document.getElementById("registerSubmitBtn");
+    submitBtn.disabled = true;
+
+    try {
+      if (db) {
+        await Promise.race([
+          db.ref("users/" + phone).set(user),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("DB timeout")), 3000))
+        ]);
+      }
+    } catch (e) {
+      console.warn("Firebase save fallback:", e);
+    } finally {
+      submitBtn.disabled = false;
+    }
+
+    enterMainPanel(user);
+    showToast("Registration successful!", "success");
+  }
+
+  async function loginUser() {
+    const phone = document.getElementById("loginPhone").value.trim().replace(/\D/g, "");
+    const pass = document.getElementById("loginPass").value.trim();
+    const otp = document.getElementById("loginOtp").value.trim();
+
+    if (phone.length !== 10) {
+      return showToast("Enter valid 10-digit phone number", "error");
+    }
+    if (otp && generatedOtps[phone] && generatedOtps[phone] !== otp) {
+      return showToast("OTP does not match", "error");
+    }
+
+    let user = {
+      name: "Member",
+      phone,
+      password: pass,
+      balance: 0,
+      rechargeBalance: 0,
+      totalIncome: 0,
+      spins: 1
+    };
+
+    const submitBtn = document.getElementById("loginSubmitBtn");
+    submitBtn.disabled = true;
+
+    try {
+      if (db) {
+        const snap = await Promise.race([
+          db.ref("users/" + phone).once("value"),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("DB timeout")), 3000))
+        ]);
+        if (snap && snap.exists()) {
+          user = { ...user, ...snap.val() };
+        }
+      }
+    } catch (e) {
+      console.warn("Firebase login fallback:", e);
+    } finally {
+      submitBtn.disabled = false;
+    }
+
+    enterMainPanel(user);
+    showToast("Logged in successfully!", "success");
+  }
+
+  function logoutUser() {
+    localStorage.removeItem("user_phone");
+    document.getElementById("mainApp").style.display = "none";
+    document.getElementById("authSection").style.display = "block";
+    showToast("Logged out", "info");
+  }
+
+  function updateProfileUI() {
+    if (!currentUser) return;
+    document.getElementById("profName").innerText = currentUser.name || "Member";
+    document.getElementById("profPhone").innerText = "+91 " + (currentUser.phone || "");
+    document.getElementById("profAvailBal").innerText = "₹" + (currentUser.balance || 0);
+    document.getElementById("profRechargeBal").innerText = "₹" + (currentUser.rechargeBalance || 0);
+    document.getElementById("profTotalIncome").innerText = "₹" + (currentUser.totalIncome || 0);
+    document.getElementById("spinsLeftCount").innerText = currentUser.spins || 0;
+  }
+
+  function filterPlans(cat) {
+    currentPlanCategory = cat;
+    document.getElementById("btnNormalPlan").classList.toggle("active", cat === "normal");
+    document.getElementById("btnVipPlan").classList.toggle("active", cat === "vip");
+    renderProducts();
+  }
+
+  function renderProducts() {
+    const container = document.getElementById("productListContainer");
+    container.innerHTML = "";
+    Object.values(allProducts)
+      .filter(p => (p.category || "normal") === currentPlanCategory)
+      .forEach(p => {
+        const total = Number(p.dailyIncome) * Number(p.days);
+        container.innerHTML += `
+          <div class="product-card anim-up">
+            <div class="product-title">${p.name}</div>
+            <div class="product-body">
+              <div class="product-img-wrap">
+                <span class="limit-badge">Limit 0/${p.limit || 10}</span>
+                <img src="${p.image || FALLBACK_LOGO}" onerror="this.src='${FALLBACK_LOGO}'" alt="${p.name}" />
+              </div>
+              <div class="product-stats">
+                <div class="stat-row"><span class="stat-label"><span class="stat-dot"></span> Price</span><span class="stat-val">₹${p.price}</span></div>
+                <div class="stat-row"><span class="stat-label"><span class="stat-dot"></span> Daily</span><span class="stat-val">₹${p.dailyIncome}</span></div>
+                <div class="stat-row"><span class="stat-label"><span class="stat-dot"></span> Total</span><span class="stat-val">₹${total}</span></div>
+                <div class="stat-row"><span class="stat-label"><span class="stat-dot"></span> End day</span><span class="stat-val dark">${p.days} day</span></div>
+              </div>
+            </div>
+            <button class="btn-primary" onclick="openBuyPreview('${p.id}')">Buy Now</button>
+          </div>
+        `;
+      });
+  }
+
+  function openBuyPreview(id) {
+    const p = allProducts[id];
+    if (!p) return;
+    selectedProduct = p;
+    if (db) db.ref(`products/${id}/views`).transaction(v => (v || 0) + 1);
+
+    const incAmt = Number(p.priceIncreaseAmount || 0);
+    const incDays = Number(p.priceIncreaseDays || 0);
+    document.getElementById("buyProdName").innerText = p.name;
+    document.getElementById("buyIncAmount").innerText = incAmt;
+    document.getElementById("buyIncDays").innerText = incDays;
+    document.getElementById("buyCurrPrice").innerText = "₹" + p.price;
+    document.getElementById("buyFuturePrice").innerText = "₹" + (Number(p.price) + incAmt);
+    document.getElementById("buyDailyInc").innerText = "₹" + p.dailyIncome;
+    document.getElementById("buyBtnAmount").innerText = p.price;
+    document.getElementById("buyPreviewModal").classList.add("show");
+  }
+
+  function openRechargeModal() {
+    document.getElementById("rechargeModal").classList.add("show");
+  }
+
+  function submitRechargeModal() {
+    const amt = Number(document.getElementById("rechargeAmountInput").value);
+    if (!amt || amt <= 0) return showToast("Enter a valid recharge amount", "error");
+    closeModal("rechargeModal");
+    selectedProduct = { id: "recharge", name: "Wallet Recharge", price: amt, dailyIncome: 0, days: 0 };
+    proceedToPaymentPage();
+  }
+
+  function proceedToPaymentPage() {
+    closeModal("buyPreviewModal");
+    const amt = selectedProduct.price;
+    const upiId = appSettings.upiId || "devanshpaykrde@fam";
+    const merchant = appSettings.merchantName || "Invest and Earn";
+    const tonAddr = appSettings.tonAddress || "UQDOdReNMCzsmA2VWJfkPUlsfDQkEeVpxRWi4CQ7_P1wMErT";
+
+    document.getElementById("payMerchantTitle").innerText = merchant;
+    document.getElementById("payAmountDisplay").innerText = amt;
+    document.getElementById("payUpiIdText").innerText = upiId;
+    document.getElementById("payTonAddrText").innerText = tonAddr;
+
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(merchant)}&am=${Number(amt).toFixed(2)}&cu=INR`;
+    document.getElementById("directUpiAppLink").href = upiUrl;
+
+    const upiQr = document.getElementById("realUpiQrContainer");
+    upiQr.innerHTML = "";
+    if (typeof QRCode !== "undefined") {
+      new QRCode(upiQr, { text: upiUrl, width: 165, height: 165 });
+    }
+
+    const tonCoins = (Number(amt) / Number(appSettings.tonRateInr || 480)).toFixed(4);
+    const tonUrl = `ton://transfer/${tonAddr}?amount=${Math.round(parseFloat(tonCoins) * 1e9)}`;
+    document.getElementById("directTonAppLink").href = tonUrl;
+    const tonQr = document.getElementById("realTonQrContainer");
+    tonQr.innerHTML = "";
+    if (typeof QRCode !== "undefined") {
+      new QRCode(tonQr, { text: tonUrl, width: 165, height: 165 });
+    }
+
+    selectPayMode("upi");
+    document.getElementById("paymentModal").classList.add("show");
+  }
+
+  function selectPayMode(mode) {
+    activePayMode = mode;
+    document.getElementById("upiPaymentSection").style.display = mode === "upi" ? "block" : "none";
+    document.getElementById("tonPaymentSection").style.display = mode === "ton" ? "block" : "none";
+  }
+
+  async function confirmOrderPayment() {
+    const utr = document.getElementById("paymentUtrInput").value.trim();
+    if (!utr) return showToast("Enter UTR / Transaction ID", "error");
+    const orderId = "ORD_" + Date.now();
+    if (db && currentUser) {
+      await db.ref("orders/" + orderId).set({
+        orderId,
+        userPhone: currentUser.phone,
+        productId: selectedProduct.id,
+        productName: selectedProduct.name,
+        amount: selectedProduct.price,
+        dailyIncome: selectedProduct.dailyIncome || 0,
+        payMode: activePayMode,
+        utr,
+        status: "Pending Verification"
+      });
+    }
+    document.getElementById("paymentUtrInput").value = "";
+    closeModal("paymentModal");
+    showToast("Order submitted! ID: " + orderId, "success");
+  }
+
+  function spinWheel() {
+    if (!currentUser || (currentUser.spins || 0) <= 0) return showToast("No spins left! Buy a plan to unlock.", "error");
+    const wheel = document.getElementById("wheelSpinner");
+    currentWheelDeg += 1440 + Math.floor(Math.random() * 360);
+    wheel.style.transform = `rotate(${currentWheelDeg}deg)`;
+    setTimeout(() => {
+      currentUser.spins = Math.max(0, (currentUser.spins || 1) - 1);
+      currentUser.balance = (currentUser.balance || 0) + 200;
+      if (db) db.ref("users/" + currentUser.phone).update({ spins: currentUser.spins, balance: currentUser.balance });
+      updateProfileUI();
+      showToast("Congratulations! You won ₹200!", "success");
+    }, 3500);
+  }
+
+  function openWithdrawModal() {
+    document.getElementById("modalAvailBal").innerText = "₹" + (currentUser?.balance || 0);
+    document.getElementById("withdrawModal").classList.add("show");
+  }
+
+  function submitWithdrawModal() {
+    const amt = Number(document.getElementById("withdrawAmountInput").value);
+    const upi = document.getElementById("withdrawUpiInput").value.trim();
+    const bal = Number(currentUser?.balance || 0);
+    if (!amt || amt < 120) return showToast("Minimum withdrawal is ₹120", "error");
+    if (amt > bal) return showToast("Insufficient balance", "error");
+    if (!upi) return showToast("Enter your UPI ID", "error");
+
+    currentUser.balance = bal - amt;
+    if (db && currentUser) db.ref("users/" + currentUser.phone + "/balance").set(currentUser.balance);
+    updateProfileUI();
+    closeModal("withdrawModal");
+    showToast("Withdrawal request of ₹" + amt + " submitted!", "success");
+  }
+
+  function openSupport() {
+    window.open(appSettings.supportLink || "https://t.me/support", "_blank");
+  }
+
+  function copyInviteLink() {
+    navigator.clipboard?.writeText(window.location.href + "?ref=" + (currentUser?.phone || "162353"));
+    showToast("Invite link copied!", "success");
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll(".page-view").forEach(el => el.style.display = "none");
+    document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+    document.getElementById("page-" + tab).style.display = "block";
+    document.getElementById("nav-" + tab).classList.add("active");
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("show");
+  }
+</script>
+</body>
+</html>

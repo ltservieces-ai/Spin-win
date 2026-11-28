@@ -1,0 +1,6 @@
+{
+  "name": "Invest & Earn",
+  "description": "Smart daily investment plans, 3D Lucky Spin rewards, UPI & TON payment gateway, Hindi/English bilingual support, and admin control center.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
