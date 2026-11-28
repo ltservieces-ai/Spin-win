@@ -7,17 +7,15 @@ import { fileURLToPath } from 'url';
 
 dotenv.config();
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __filename =
+  typeof import.meta?.url === 'string' ? fileURLToPath(import.meta.url) : '';
+const __dirname = __filename ? path.dirname(__filename) : process.cwd();
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
-
-// Server-only secrets & configuration (never exposed to client bundle)
-const SESSION_SECRET =
-  process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
-    ? process.env.SESSION_SECRET
-    : crypto.randomBytes(32).toString('hex');
+const IS_VERCEL = Boolean(
+  process.env.VERCEL || process.env.VERCEL_ENV || process.env.NOW_REGION
+);
 
 const ADMIN_EMAIL = 'dcmlniget@gmail.com';
 const DEFAULT_ADMIN_CREDENTIAL = {
@@ -25,8 +23,34 @@ const DEFAULT_ADMIN_CREDENTIAL = {
   hash: '4e78d14f0df46567112dc5e74f1c295b0db6d09ecbf98f0111ff71879da409ae',
 };
 
-const DATA_DIR = path.resolve(__dirname, '.data');
+const DATA_DIR = IS_VERCEL
+  ? path.join('/tmp', 'invest-earn-data')
+  : path.resolve(__dirname, '.data');
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
+
+function resolveSessionSecret(): string {
+  if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
+    return process.env.SESSION_SECRET;
+  }
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const secretFile = path.join(DATA_DIR, '.session_secret');
+    if (fs.existsSync(secretFile)) {
+      const saved = fs.readFileSync(secretFile, 'utf8').trim();
+      if (saved.length >= 32) return saved;
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(secretFile, generated, 'utf8');
+    return generated;
+  } catch {
+    return crypto.randomBytes(32).toString('hex');
+  }
+}
+
+// Server-only secrets & configuration (never exposed to client bundle)
+const SESSION_SECRET = resolveSessionSecret();
 
 interface UserRecord {
   name: string;
@@ -605,7 +629,7 @@ function activatePlanForUser(user: UserRecord, prod: ProductRecord) {
   return userPlan;
 }
 
-async function createApp() {
+export async function createApp(options?: { apiOnly?: boolean }) {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -1335,24 +1359,38 @@ async function createApp() {
     });
   });
 
-  if (!IS_PROD) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir, { dotfiles: 'deny' }));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
+  if (!options?.apiOnly) {
+    if (!IS_PROD) {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distDir = path.resolve(__dirname, 'dist');
+      app.use(express.static(distDir, { dotfiles: 'deny' }));
+      app.get('*', (_req, res) => {
+        res.sendFile(path.join(distDir, 'index.html'));
+      });
+    }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Invest & Earn server listening on port ${PORT}`);
-  });
+  return app;
 }
 
-createApp();
+const isDirectExecution =
+  !IS_VERCEL &&
+  Boolean(
+    process.argv[1] &&
+      (path.basename(process.argv[1]) === 'server.ts' ||
+        path.basename(process.argv[1]) === 'server.js')
+  );
+
+if (isDirectExecution) {
+  createApp().then((app) => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Invest & Earn server listening on port ${PORT}`);
+    });
+  });
+}
